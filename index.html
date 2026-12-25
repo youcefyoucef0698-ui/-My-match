@@ -581,6 +581,55 @@ button{transition-property:box-shadow,transform}
 @media(max-width:390px){.route-line{flex-wrap:wrap}.route-line span{min-width:160px}.route-line a{flex:auto}}
 
 
+
+#range-dock{position:absolute;z-index:4;inset-inline-end:var(--map-pad);top:calc(var(--map-pad) + 64px);display:flex;align-items:center;gap:0;padding:3px;border-radius:16px;background:var(--surface);box-shadow:var(--lift)}
+#range-dock button{min-height:40px;padding:0 12px;gap:6px;font-size:.9rem;font-weight:700;border-radius:13px}
+#geo-main{background:#145dc8;color:white}
+#range-dock #radius-settings{color:var(--ink)}
+.map-panel:has(#zone:not([hidden])) #range-dock{display:none}
+.range-head{display:flex;background:var(--wash);padding:18px;border-radius:18px;align-items:center;justify-content:space-between}
+.range-head strong{font-size:2rem;color:var(--accent);display:block;line-height:1.55}
+.range-head small,.world-tip{font-size:.84rem;color:var(--muted)}
+.radar,.radar div{display:grid;place-items:center;width:92px;height:92px;background:repeating-radial-gradient(#3984e520 0 1px,transparent 2px 14px);border-radius:100%;border:1px solid #498eff68}
+.radar div{grid-area:1/1;border:2px solid #2877f1;background:#2674e32b;transition:transform .15s}
+.radar:after{grid-area:1/1;content:'';width:11px;height:11px;border-radius:50%;border:2px solid white;background:#1a71ed;box-shadow:0 0 0 6px #2f7cee34}
+.range-wrap{margin:14px 2px}
+.range-wrap>div{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted)}
+#radius-slider{accent-color:#266de9;padding:0;width:100%;height:38px;cursor:pointer;background:none;border:none}
+.world-chips{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}
+.world-chips button.chip{padding:5px 12px;min-height:39px}
+.world-chips button.chip.on{background:#145dc8;color:white;border-color:#145dc8}
+.world-form{display:flex;gap:6px;margin:12px 0}
+.world-form input{flex:1}
+.world-tip{display:block;line-height:1.6}
+.world-info{background:var(--wash);border-radius:14px;padding:14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.g-link{display:flex;justify-content:center;align-items:center;gap:9px;min-height:45px;border-radius:12px;text-decoration:none;margin:12px 0;background:#145dc8;color:white;font-weight:650}
+.geo-empty>div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.geo-empty button{padding:7px 11px;white-space:normal}
+.embed-map{height:300px;width:100%;border:none;border-radius:12px;margin-top:8px}
+.world-form+small a{color:inherit}
+#world-results{font-size:.91rem;color:var(--muted)}
+#world-results:not(:empty){padding-top:9px}
+#pitch-help{margin:10px 0}
+.choices+details{padding:12px 0}
+.choices+details summary{font-weight:650;cursor:pointer}
+@media(max-width:820px){
+#range-dock{top:calc(var(--map-pad) + 54px);inset-inline-end:50%;transform:translateX(50%);border-radius:14px}
+[dir=rtl] #range-dock{transform:translateX(-50%)}
+#range-dock button{font-size:.84rem;min-height:36px;padding:0 10px}
+.geo-empty{padding:5px 7px;width:100%;min-width:0}
+.geo-empty button{font-size:.83rem;min-height:38px}
+}
+@media(max-height:600px){#range-dock button{min-height:32px}}
+
+@media(max-width:820px){
+ #range-dock:not(.positioned){top:auto;bottom:46px}
+ #range-dock:not(.positioned) button{padding:0 8px}
+ .geo-empty>div{flex-wrap:nowrap;max-width:100%}
+ .geo-empty button{padding:6px 9px;line-height:1.2}
+ .geo-empty>p{line-height:1.35}
+}
+
 </style>
 <style>
 .demo-brand{display:flex;flex-direction:column;align-items:center;gap:3px}
@@ -625,6 +674,7 @@ button{transition-property:box-shadow,transform}
       </div>
       <button id="area" class="floating" data-do="area"><i data-icon="pin"></i><span>الوادي</span><i data-icon="down"></i></button>
     </div>
+    <div id="range-dock"><button id="geo-main" data-do="geo-main"></button><button id="radius-settings" data-do="range"></button></div>
     <div class="zone"><button id="zone" class="floating" data-do="zone" hidden><i data-icon="search"></i>ابحث في هذه المنطقة</button></div>
     <div class="map-buttons">
       <button class="floating tool" data-do="gps" title="تحديد موقعي" aria-label="تحديد موقعي"><i data-icon="gps"></i></button>
@@ -1883,7 +1933,7 @@ function setLanguage(next){
   try{
     const districtId=districts.findIndex(d=>d[0]===areaName);
     const center=useGPS?L.latLng(ORIGIN):map.getCenter();
-    sessionStorage.setItem(demoStorage+'view',JSON.stringify({section,kind,districtId,lat:center.lat,lng:center.lng,z:useGPS?baseZoom():map.getZoom(),selected,sort,filters:{...filters,pos:positions.indexOf(filters.pos)},sheet,searchTerm,inView:!!bounds&&!useGPS}));
+    sessionStorage.setItem(demoStorage+'view',JSON.stringify({section,kind,districtId,locateAgain:useGPS,manual:!useGPS&&areaMode?reference:null,lat:center.lat,lng:center.lng,z:useGPS?baseZoom():map.getZoom(),selected,sort,filters:{...filters,pos:positions.indexOf(filters.pos)},sheet,searchTerm,inView:!!bounds&&!useGPS}));
   }catch{}
   if(url.href===location.href)location.reload();else location.replace(url.href);
 }
@@ -1898,6 +1948,8 @@ function restoreView(){
     const d=districts[previous.districtId];
     if(d){areaName=d[0];reference=d.slice(1)}
     map.setView([previous.lat,previous.lng],previous.z,{animate:false});
+    if(previous.locateAgain){filters.radius=0;render(true);locationDialog();return}
+    if(worldPoint(previous.manual)){areaMode=true;reference=previous.manual;areaName=geoText.pin;fitRing()}
     if(previous.inView)bounds=map.getBounds();
     render();
     if(mobile.matches)changeSheet(previous.sheet);
@@ -1948,7 +2000,7 @@ document.querySelector('.brand').setAttribute('aria-label',document.querySelecto
 <script>
 /* ---- model.js ---- */
 'use strict';
-// Times and days in this local demonstration are always Algerian civil times.
+// Times and days in this local demonstration are based on the device clock.
 const ORIGIN=[33.36072,6.86218];
 const places=[
   ['5 جويلية','5 juillet 05 جويلية خمسة جويلية',[33.35874,6.85790],0,'18:00',5,8],
@@ -1986,9 +2038,8 @@ const players=[
 const pad=n=>String(n).padStart(2,'0');
 const time=t=>pad(Math.floor(t/60))+':'+pad(t%60);
 const mins=t=>Number(t.split(':')[0])*60+Number(t.split(':')[1]);
-const civil=()=>new Date(Date.now()+3600000);
-const nowMin=()=>{let n=civil();return n.getUTCHours()*60+n.getUTCMinutes()};
-const dayKey=(n=0)=>new Date(civil().getTime()+86400000*n).toISOString().slice(0,10);
+const nowMin=()=>{let n=new Date(Date.now());return n.getHours()*60+n.getMinutes()};
+const dayKey=(n=0)=>{const d=new Date(Date.now());d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 function dayName(date,long=false){
   const str=new Date(date+'T12:00:00Z').toLocaleDateString(locale,{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'});
   if(date===dayKey())return long?T("اليوم،")+" "+str:T("اليوم");
@@ -2056,7 +2107,7 @@ function findItem(id){if(id && /^r[0-9]+$/.test(id))return stadiums.find(v=>v.id
   return [...state.hosted,...fields,...players].find(i=>i.id===id);
 }
 function norm(s){return String(s??'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[\u064B-\u065Fـ]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/\s+/g,' ').trim()}
-function matchesText(i,q){let a=details(i),text=norm([a.name,'حي '+a.area,a.kind!=='player'?'ملعب pitch terrain':'',a.aliases,a.position,'الوادي واد سوف وادي سوف el oued algérie الجزائر',a.kind==='game'?time(a.t):''].join(' '));return norm(q).split(' ').every(n=>text.includes(n))}
+function matchesText(i,q){let a=details(i),text=norm([a.name,'حي '+a.area,a.kind!=='player'?'ملعب pitch terrain':'',a.aliases,a.position,a.local?'':'الوادي واد سوف وادي سوف el oued algérie الجزائر',a.kind==='game'?time(a.t):''].join(' '));return norm(q).split(' ').every(n=>text.includes(n))}
 
 
 // Two map references from OpenStreetMap. No open hours, gates or booking rights are assumed.
@@ -2095,8 +2146,8 @@ function drawLegend(){
 function routeLine(v){
  const gate=Array.isArray(v.entrance)&&v.entrance.length===2&&v.entrance.every((x,i)=>Number.isFinite(x)&&Math.abs(x)<=(i?180:90));
  const dest=gate?v.entrance:v.point;
- const label=gate?tr('مدخل الملعب','Pitch entrance','Entrée du terrain'):v.mapped?mapCopy.near:mapCopy.demo;
- const warn=gate?'':v.mapped?
+ const label=v.local?tr('ملعب أضفته','My pitch','Mon terrain'):gate?tr('مدخل الملعب','Pitch entrance','Entrée du terrain'):v.mapped?mapCopy.near:mapCopy.demo;
+ const warn=v.local?'':gate?'':v.mapped?
  tr('النقطة وسط الملعب. تأكّد من المدخل قبل الذهاب.','This pin marks the stadium centre. Check the gate before travelling.','Ce point indique le centre du stade. Vérifiez l’entrée avant de partir.'):
  tr('هذا الموقع للتجربة فقط. تأكّد من المكان مع المنظّم.','Sample pin only. Confirm the meeting place with the host.','Position fictive. Confirmez le lieu avec l’organisateur.');
  const url='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dest.join(','));
@@ -2122,6 +2173,16 @@ function mapGuide(){
 document.addEventListener('click',e=>{
  if(e.target.closest('[data-do="map-key"]'))mapGuide();
 });
+
+
+function loadPitches(){
+ fields.splice(places.length);
+ if(!Array.isArray(state.localPitches))state.localPitches=[];
+ for(const v of state.localPitches){
+  if(!v||typeof v.name!=='string'||v.name.length>48||!(/^[\p{L}\p{M}\p{N} ._’'()\-]+$/u).test(v.name)||!worldPoint(v.point))continue;
+  fields.push({kind:'field',id:'f'+fields.length,name:v.name,point:v.point,aliases:v.name,area:geoText.local,pic:fields.length%9,local:true});
+ }
+}
 </script>
 <script>
 /* ---- atlas.js ---- */
@@ -2449,7 +2510,7 @@ function createCity(node, center, zoom) {
     active = false,
     expired = false,
     generation = 0;
-  let point = project(ORIGIN),
+  let ring=[],point = project(ORIGIN),
     radius = 0;
   const attr = document.getElementById('attribution');
   node.innerHTML =
@@ -2464,10 +2525,10 @@ function createCity(node, center, zoom) {
     dot = node.querySelector('.origin');
   const lowPower = (navigator.hardwareConcurrency||8)<=4 || (navigator.deviceMemory||8)<=4;
   const lean=()=>lowPower||W<700;
-  let fields3d = [];
+  let fields3d = [], visibleFields = [];
   function refreshFields() {
     fields3d = fields.concat(stadiums).map((f, i) => ({
-      ...project(f.point),
+      ...project(f.point),location:f.point,
       angle: [0.55, -0.41, 0.25, -0.1, 0.8, 0.48, -0.5, 0.33, -0.74, 0.1][i % 10],
     }));
     change();
@@ -2486,7 +2547,7 @@ function createCity(node, center, zoom) {
       y: origin.y,
       s: 2 ** (z - 14),
       cx: W / 2,
-      cy: H / 2 + (mobile.matches ? Math.min(34,Math.max(0,(380-H)*.47))*Math.min(1,Math.max(0,z-17)) : 0),
+      cy: H / 2 + (radius&&mobile.matches&&z<16.6?32:0) + (mobile.matches ? Math.min(34,Math.max(0,(380-H)*.47))*Math.min(1,Math.max(0,z-17)) : 0),
       ca: Math.cos(a),
       sa: Math.sin(a),
       cb: Math.cos(b),
@@ -2495,7 +2556,7 @@ function createCity(node, center, zoom) {
     };
   };
   function screen(p, c = cam) {
-    const dx = (p.x - c.x) * c.s,
+    const dx = (p.x-c.x-Math.round((p.x-c.x)/4194304)*4194304)*c.s,
       dy = (p.y - c.y) * c.s,
       h = (p.h || 0) * c.s;
     const x = dx * c.cb - dy * c.sb,
@@ -2526,8 +2587,8 @@ function createCity(node, center, zoom) {
   }
   function limit() {
     const p = unproject(origin);
-    origin = project([clamp(p.lat, 33.329, 33.409), clamp(p.lng, 6.82, 6.906)]);
-    z = clamp(z, 12.75, 19.25);
+    origin = project([clamp(p.lat,-85.05112878,85.05112878), ((p.lng+540)%360)-180]);
+    z = clamp(z, 4, 19.25);
     angle = clamp(angle, 0, 58);
     bearing = ((bearing + 540) % 360) - 180;
     cam = camera();
@@ -2564,7 +2625,7 @@ function createCity(node, center, zoom) {
         ? '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> · '
         : '') +
       '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>' +
-      (active && !expired ? '' : ' · ' + T('خريطة توضيحية'));
+      (active && !expired ? '' : ' · ' + (Math.hypot(origin.x-anchor.x,origin.y-anchor.y)>1000?tr('تعذّر تحميل بعض الشوارع','Some streets unavailable','Rues indisponibles'):T('خريطة توضيحية')));
   }
   function flush() {
     ground.replaceChildren();
@@ -2574,7 +2635,7 @@ function createCity(node, center, zoom) {
   }
   async function connect() {
     const attempt = ++generation,
-      p = project(ORIGIN);
+      p = origin.clone();
     const wait = setTimeout(() => {
       if (pending && generation === attempt) {
         pending = false;
@@ -2617,7 +2678,10 @@ function createCity(node, center, zoom) {
         tile.buildings = roads.buildings;
         tile.names = roads.names;
       } else {
-        // Draw a geographic sketch if this device cannot reach the street service.
+        if(Math.abs(tile.x-anchor.x)>1000||Math.abs(tile.y-anchor.y)>1000||n<12){
+         c.fillStyle=scheme.bg;c.fillRect(0,0,256,256);c.strokeStyle='#6889a555';c.strokeRect(0,0,256,256);
+         expired=true;attribution();return;
+        }
         c.save();
         c.scale(0.5, 0.5);
         for (let i = 0; i < 2; i++)
@@ -2660,7 +2724,7 @@ function createCity(node, center, zoom) {
       if (!frame) frame = requestAnimationFrame(draw);
     };
     if (active)
-      Atlas.load(n + '/' + x + '/' + y)
+      Atlas.load(n + '/' + ((x+2**n)%2**n) + '/' + y)
         .then(render)
         .catch(() => {
           if (tiles.get(key) === tile) {
@@ -2671,18 +2735,24 @@ function createCity(node, center, zoom) {
         });
     else render(null);
   }
-  const anchor = project(ORIGIN),
-    groundX = anchor.x,
-    groundY = anchor.y;
+  const anchor=project(ORIGIN);
+  let groundX=anchor.x,groundY=anchor.y;
   function updateTiles() {
-    if (pending) return;
+    if(pending)return;
+    if(Math.abs(origin.x-groundX)>4096||Math.abs(origin.y-groundY)>4096){
+      groundX=origin.x;groundY=origin.y;
+      for(const t of tiles.values()){
+        t.el.style.left=(t.x-groundX)*4+'px';t.el.style.top=(t.y-groundY)*4+'px';
+      }
+      expired=false;attribution();
+    }
     const edges = [
       [0, 0],
       [0, H],
       [W, H],
       [W, 0],
     ].map((p) => groundAt(...p));
-    const n = z < 13.05 ? 12 : z < 13.6 ? 13 : 14,
+    const n = z < 13.05 ? Math.max(3,Math.floor(z)) : z < 13.6 ? 13 : 14,
       size = 256 * 2 ** (14 - n),
       res = lean() ? (z >= 16.6 ? 960 : z >= 15 ? 640 : 448) : z >= 16.6 ? 1408 : z >= 15 ? 832 : 512;
     // Intersect each ground tile with the visible camera trapezoid.
@@ -2699,6 +2769,7 @@ function createCity(node, center, zoom) {
       create = [];
     for (let x = Math.min(...xs); x <= Math.max(...xs); x++)
       for (let y = Math.min(...ys); y <= Math.max(...ys); y++) {
+        if(y<0||y>=2**n)continue;
         if (separatingAxes.some((test) => test(x, y))) continue;
         const key = [n, x, y, res].join('/');
         keep.add(key);
@@ -2747,28 +2818,28 @@ function createCity(node, center, zoom) {
     const { cx, cy, s, f } = cam;
     ground.style.transform = `translate(${cx}px,${cy}px) perspective(${f}px) rotateX(${angle}deg) rotateZ(${bearing}deg) scale(${s / 4}) translate(${(groundX - origin.x) * 4}px,${(groundY - origin.y) * 4}px)`;
     pen.clearRect(0, 0, W, H);
-    if (radius) {
-      pen.beginPath();
-      for (let a = 0; a <= 100; a++) {
-        const t = (2 * Math.PI * a) / 100,
-          p = screen({ x: point.x + (Math.cos(t) * radius) / 7.98, y: point.y + (Math.sin(t) * radius) / 7.98 });
-        if (p.k > 0) pen.lineTo(p.x, p.y);
+    if(radius&&ring.length){
+      pen.save();pen.beginPath();
+      const pts=ring.map(v=>screen(v));
+      for(const p of pts)if(p.k>0)pen.lineTo(p.x,p.y);
+      pen.closePath();pen.fillStyle=scheme===Atlas.dark?'#3a93ff30':'#1677ff20';pen.fill();
+      pen.lineWidth=5;pen.strokeStyle=scheme===Atlas.dark?'#001b3ccc':'#ffffffcf';pen.stroke();
+      pen.lineWidth=2.6;pen.strokeStyle=scheme===Atlas.dark?'#69caff':'#1262d7';pen.stroke();
+      const ns=lang==='ar'?['ش','شرق','ج','غ']:lang==='fr'?['N','E','S','O']:['N','E','S','W'];
+      for(let i=0;i<4;i++){
+       const p=pts[36*i];if(p.k<=0||p.x<0||p.x>W||p.y<0||p.y>H)continue;
+       pen.beginPath();pen.arc(p.x,p.y,lang==="ar"&&i===1?13:9.7,0,Math.PI*2);pen.fillStyle=i?'#1754a7':'#0e2852';pen.fill();
+       pen.strokeStyle='#fff';pen.lineWidth=1.6;pen.stroke();pen.fillStyle='#fff';pen.textAlign='center';pen.textBaseline='middle';
+       pen.font='bold 12px sans-serif';pen.fillText(ns[i],p.x,p.y+.7);
       }
-      pen.closePath();
-      pen.fillStyle = '#2678ef18';
-      pen.fill();
-      pen.strokeStyle = '#267be4';
-      pen.lineWidth = 1.5;
-      pen.setLineDash([5, 6]);
-      pen.stroke();
-      pen.setLineDash([]);
+      pen.restore();
     }
     const moving=Boolean(drag?.moved || anim);
     if (angle > 0 && cam.s>.58)
-      drawCityBlocks(pen, tiles.values(), cam, W, H, scheme === Atlas.dark, fields3d, moving, lean());
-    for (const field of fields3d) {
+      drawCityBlocks(pen, tiles.values(), cam, W, H, scheme === Atlas.dark, visibleFields, moving, lean());
+    for (const field of visibleFields) {
       const p = screen(field);
-      if (p.k > 0 && p.x > -160 && p.x < W + 160 && p.y > -180 && p.y < H + 180)
+      if (z>12.55 && p.k > 0 && p.x > -160 && p.x < W + 160 && p.y > -180 && p.y < H + 180)
         drawGroundPitch(pen, field, screen, cam, scheme === Atlas.dark, moving);
     }
     place(dot, screen(point));
@@ -2791,6 +2862,7 @@ function createCity(node, center, zoom) {
     }
     const here = screen(point);
     rects.push([here.x - 18, here.y - 18, here.x + 18, here.y + 18]);
+    if(radius)for(let i=0;i<4;i++){const d=screen(ring[36*i]);rects.push([d.x-12,d.y-12,d.x+12,d.y+12])}
     const top = mobile.matches ? 60 : 84;
     if (!document.getElementById('zone').hidden) rects.push([W / 2 - 101, top, W / 2 + 101, top + 56]);
     rects.push([0, 0, W, top], [0, H - 192, 60, H], [W - 62, H - 193, W, H], [0, H - 22, W, H]);
@@ -2834,7 +2906,7 @@ function createCity(node, center, zoom) {
       }
       return false;
     }
-    if (z < 16.7)
+    if (z < 16.7 && z>11.5)
       tag(screen({ x: anchor.x + 2, y: anchor.y - (z < 14 ? 39 : 26) }), T('الوادي'), 'citylabel', 0, true);
     if (z > 13.45)
       districts.forEach(([name, lat, lng], i) => {
@@ -2902,12 +2974,15 @@ function createCity(node, center, zoom) {
     overlay.replaceChildren();
     markers.clear();
     point = project(loc);
-    radius = r;
+    radius = r;cam=camera();
+    ring=r?geographicRing(loc,r).map(v=>project(v)):[];
+    visibleFields=r?fields3d.filter(f=>distance(loc,f.location)<=r+.00001):fields3d;
   }
   function animate(target, t, rot, deg, duration = 360) {
     cancelAnimationFrame(anim);
     anim = 0;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) duration = 0;
+    if(target.distanceTo(origin)>1400)duration=0;
     const from = origin.clone(),
       startZ = z,
       startB = bearing,
@@ -3024,7 +3099,7 @@ function createCity(node, center, zoom) {
       return;
     }
     if (g.span && drag.span) {
-      z = clamp(drag.z + Math.log2(g.span / drag.span), 12.75, 19.25);
+      z = clamp(drag.z + Math.log2(g.span / drag.span), 4, 19.25);
       bearing = drag.bearing + g.theta - drag.theta;
     }
     align(drag.at, g.x, g.y);
@@ -3051,7 +3126,7 @@ function createCity(node, center, zoom) {
     anim = 0;
     const { x, y } = relative(e),
       at = groundAt(x, y);
-    z = clamp(z + step, 12.75, 19.25);
+    z = clamp(z + step, 4, 19.25);
     align(at, x, y);
     settle();
   }
@@ -3341,10 +3416,10 @@ function drawGroundPitch(ctx, field, screen, c, dark, moving) {
 'use strict';
 const alarmTitle=()=>tr('منبّه المباراة','Match reminder','Rappel du match');
 const minute=60000;
-function kickoff(m){return Date.parse(m.date+'T00:00:00+01:00')+m.t*minute}
+function kickoff(m){return Date.parse(m.date+'T'+time(m.t)+':00')}
 const alarmTime=(m,lead)=>kickoff(m)-lead*minute;
 const leadLabel=v=>v===0?tr('وقت البداية','At kickoff','Au coup d’envoi'):v===60?tr('ساعة','1 hour','1 heure'):v===120?tr('ساعتين','2 hours','2 heures'):v+' '+(lang==='ar'&&v<=10?'دقائق':T('دقيقة'));
-const clockAt=ms=>new Date(ms+3600000).toISOString().slice(11,16);
+const clockAt=ms=>pad(new Date(ms).getHours())+':'+pad(new Date(ms).getMinutes());
 const upcoming=()=>Object.entries(state.reminders).map(([id,r])=>({...r,m:findItem(id)})).filter(r=>r.m&&r.at>=Date.now()-1000).sort((a,b)=>a.at-b.at);
 function reminderBell(m){
   const r=state.reminders[m.id],title=alarmTitle()+(r?' · '+clockAt(r.at):'');
@@ -3397,7 +3472,7 @@ function reminderEditor(id){
   const about=tr('منبّه ماتشي يحتاج الصفحة مفتوحة. إذا حبيت التذكير وهي مسكّرة، افتح ملف التقويم واحفظ الموعد وتأكد من التنبيه فيه.','Keep Matchi open for the in-app alarm. To get a reminder with the page closed, open the calendar file, save it and check its alert.','Gardez Matchi ouvert. Pour être averti une fois la page fermée, ouvrez le fichier calendrier, enregistrez le match et vérifiez son rappel.');
   modal(alarmTitle(),`<div class="alarm-intro">${photo(getField(m))}<div><b>${getField(m).name}</b><small>${dayName(m.date,true)} · ${num(time(m.t))}</small></div></div>
     <fieldset class="leads"><legend>${title}</legend>${[5,10,15,30,60,120,0].map(n=>`<label><input type="radio" name="lead" value="${n}" ${preset===n?'checked':''} ${available.includes(n)?'':'disabled'}><span>${leadLabel(n)}</span></label>`).join('')}</fieldset>
-    <div class="when">${icon('alarm',22)}<span>${tr('وقت الرنّة بتوقيت الجزائر','Alarm time in Algeria','Rappel à l’heure d’Alger')}</span><bdi dir="ltr" id="alarm-clock"></bdi></div>
+    <div class="when">${icon('alarm',22)}<span>${tr('وقت الرنّة بتوقيت جهازك','Alarm on your device','Heure locale du rappel')}</span><bdi dir="ltr" id="alarm-clock"></bdi></div>
     <div class="row split sound-row"><label class="checkline"><input id="alarm-sound" type="checkbox" ${r?.sound===false?'':'checked'}>${tr('الصوت','Sound','Son')}</label>${btn('alarm-audio',icon('speaker',16)+tr('جرّب الصوت','Test sound','Tester le son'),'text-btn')}</div>
     ${system?`<label class="checkline"><input type="checkbox" id="alarm-system" ${r?.system?'checked':''}>${tr('إشعار المتصفّح','Browser notification','Notification du navigateur')}</label>`:''}
     <div class="calendar-box">${btn('alarm-calendar',icon('date',19)+calendar,'calendar-btn',id)}<p class="note">${about}</p><div class="note" id="calendar-result" role="status"></div></div>
@@ -3447,7 +3522,7 @@ function calendarFile(m,lead){
   }
   return ['BEGIN:VCALENDAR','VERSION:2.0','CALSCALE:GREGORIAN','PRODID:-//Matchi//Football//EN','BEGIN:VEVENT',
     'UID:'+m.id+'@matchi.local','DTSTAMP:'+utc(Date.now()),'DTSTART:'+utc(start),'DTEND:'+utc(start+m.len*minute),
-    'SUMMARY:'+clean(title),'LOCATION:'+clean(field.name+', El Oued'),'DESCRIPTION:'+clean('Matchi · '+sizeText(m.n)+' · '+time(m.t)+' (Algeria)'),
+    'SUMMARY:'+clean(title),'LOCATION:'+clean(field.name+(field.local?' · '+coordinates(field.point):', El Oued')),'DESCRIPTION:'+clean('Matchi · '+sizeText(m.n)+' · '+time(m.t)+' · '+Intl.DateTimeFormat().resolvedOptions().timeZone),
     'BEGIN:VALARM','TRIGGER:'+(lead?'-PT'+lead+'M':'PT0M'),'ACTION:DISPLAY','DESCRIPTION:'+clean(title),'END:VALARM','END:VEVENT','END:VCALENDAR',''].map(fold).join('\r\n');
 }
 function toCalendar(id){
@@ -3523,7 +3598,211 @@ const compact=()=>mobile.matches&&!panel.classList.contains('expanded');
 let reference=ORIGIN.slice(),areaName=T("الوادي"),useGPS=false;
 let kind='game',section='explore',selected='',shown=[],searchTerm='',bounds=null;
 
-const defaults=()=>({date:defaultDay(),radius:0,n:0,pos:'',open:false});
+
+// Optional in-page Google Maps view. Use only a website-restricted Maps Embed API key.
+const MAPS_EMBED_KEY = '';
+const geoText={
+ pick:tr('اختار منطقتك','Choose an area','Choisir une zone'),
+ city:tr('إحداثيات أو مدينة من القائمة','Coordinates or listed city','Coordonnées ou ville de la liste'),
+ local:tr('ملعب أضفته','My pitch','Mon terrain'),
+ near:tr('ملاعب قريبة في Google Maps','Find pitches on Google Maps','Terrains sur Google Maps'),
+ open:tr('افتح في Google Maps','Open in Google Maps','Ouvrir dans Google Maps'),
+ add:tr('أضف ملعبًا هنا','Add a pitch here','Ajouter un terrain ici'),
+ pin:tr('نقطة على الخريطة','Map pin','Point sur la carte'),
+ bad:tr('الصق إحداثيات مثل 31.94932, 5.32502 أو رابطًا كاملاً فيه إحداثيات الملعب. الروابط المختصرة لا تكفي.','Paste coordinates like 31.94932, 5.32502 or a full link containing the pin coordinates. Short links cannot be read.','Collez les coordonnées (31.94932, 5.32502) ou un lien complet avec les coordonnées du point. Les liens courts ne suffisent pas.'),
+ label:tr('اسم الملعب','Pitch name','Nom du terrain'),
+ noStreet:tr('تعذّر تحميل الشوارع. تأكّد من الإنترنت أو افتح Google Maps.','Streets unavailable. Check your connection or open Google Maps.','Rues indisponibles. Vérifiez votre connexion ou ouvrez Google Maps.'),
+};
+const cities=[
+ [T("الوادي"),"El Oued الوادي",ORIGIN],
+ [tr('ورقلة','Ouargla','Ouargla'),'ورقلة ورقله ouargla wargla',[31.94932,5.32502]],
+ [tr('باريس','Paris','Paris'),'باريس paris',[48.8566,2.3522]],
+ [tr('الجزائر العاصمة','Algiers','Alger'),'الجزائر العاصمة algiers alger',[36.7538,3.0588]],
+ [tr('وهران','Oran','Oran'),'وهران oran',[35.6971,-0.6308]],
+ [tr('ليون','Lyon','Lyon'),'ليون lyon',[45.764,4.8357]],
+ [tr('مرسيليا','Marseille','Marseille'),'مرسيليا marseille',[43.2965,5.3698]],
+];
+let geoTicket=0;
+const worldPoint=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=85.05112878&&Math.abs(p[1])<=180;
+const coordinates=p=>p.map(x=>Number(x.toFixed(6))).join(', ');
+const centerPoint=()=>{const c=map.getCenter();return [c.lat,c.lng]};
+const mapLink=p=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(coordinates(p));
+const mapsAnchor=(url,title)=>`<a class="g-link" href="${esc(url)}" rel="noopener noreferrer" target="_blank">${icon('map',19)}<span>${title}</span> ↗</a>`;
+function mapsOptions(p){
+ const area=p.map(x=>x.toFixed(3)).join(',');
+ const query='football soccer pitches near '+area;
+ return `<div class="g-actions">${mapsAnchor('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query),geoText.near)}${mapsAnchor(mapLink(p),geoText.open)}</div>`;
+}
+function parseCoords(value){
+ let s=norm(value).replaceAll('،',',').replaceAll('٫','.');
+ if(/^https?:/.test(s)){
+   try{
+     const url=new URL(value.trim()),raw=decodeURIComponent(url.href);
+     const pin=raw.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
+     s=pin?pin.slice(1).join(','):url.searchParams.get('query')||url.searchParams.get('q')||url.searchParams.get('destination')||url.searchParams.get('ll')||'';
+   }catch{return null}
+ }
+ const match=s.trim().match(/^([+-]?\d+(?:\.\d+)?)\s*[,; ]\s*([+-]?\d+(?:\.\d+)?)$/);
+ const p=match&&match.slice(1).map(Number);
+ return worldPoint(p)?p:null;
+}
+function applyArea(p,label,gps=false){
+ if(!worldPoint(p))return;
+ geoTicket++;$('.map-buttons .tool').classList.remove('locating');
+ closeModal();qInput.blur();resetSearch();reference=p.slice();areaName=label;useGPS=gps;
+ section='explore';kind='game';areaMode=true;filters=defaults();sort='distance';changeSheet('middle');
+ render(true);fitRing();$('#zone').hidden=true;
+}
+function locationDialog(){
+ const title=tr('اختار مدينة من القائمة أو الصق إحداثيات من Google Maps','Choose a listed city or paste Google Maps coordinates','Choisissez une ville ci-dessous ou collez les coordonnées Google Maps');
+ modal(geoText.pick,`<div class="choices">
+ ${btn('gps',icon('gps')+`<span>${T('موقعي الحالي')}<small>${tr('بعد إذنك فقط. لا نحفظ موقعك تلقائيًا.','Only with permission. GPS is not saved automatically.','Avec votre accord. Position GPS non enregistrée automatiquement.')}</small></span>`,'choice')}
+ ${btn('range',icon('tune')+settingName+' · '+fmtRadius(savedRange),'choice')}
+ <form class="world-form" id="world-search"><input maxlength="2048" id="world-city" required dir="auto" autocomplete="off" aria-label="${title}" placeholder="${geoText.city}"><button type="submit" class="primary">${T("ابحث")}</button></form>
+ <small class="world-tip">${title} · <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a></small>
+ <div id="world-results" aria-live="polite"></div>
+ <div class="world-chips">${cities.map(([title],i)=>btn('world-city',title,'chip',i)).join('')}</div>
+ ${btn('google',icon('map')+'Google Maps','choice')}
+ ${btn('new-pitch',icon('plus')+geoText.add,'choice')}
+ </div>
+ ${fields.slice(places.length).length?`<h3 class="subtitle">${tr('ملاعبي','My pitches','Mes terrains')}</h3>`+fields.slice(places.length).map(f=>suggestion(f)).join(''):''}
+ <details><summary>${T("الأحياء")} · ${T("الوادي")}</summary>${districts.map((d,i)=>areaRow(i)).join('')}</details>`);
+ $('#world-search').onsubmit=e=>{e.preventDefault();queryCity($('#world-city').value)};
+}
+async function queryCity(value){
+ const q=value.trim(),p=parseCoords(q),out=$('#world-results');
+ if(p)return applyArea(p,geoText.pin);
+ if(!q||!out)return;
+ if(/^https?:|[0-9٠-٩][,.،;]/i.test(q)||q.length>100){out.textContent=geoText.bad;return}
+ const id=cities.findIndex(([label,aliases])=>[label,...aliases.split(' ')].some(name=>norm(name)===norm(q)));
+ if(id>=0)return cityPick(id);
+ out.textContent=tr('اختار مدينة من القائمة أو الصق الإحداثيات.','Choose a listed city or paste coordinates.','Choisissez une ville de la liste ou collez les coordonnées.');
+}
+function cityPick(i){if(i===0){closeModal();home()}else applyArea(cities[i][2],cities[i][0])}
+function locate(){
+ closeModal();
+ const tool=$('.map-buttons .tool'),ticket=++geoTicket;
+ tool.classList.add('locating');
+ const fail=err=>{
+  if(ticket!==geoTicket)return;
+  tool.classList.remove('locating');
+  const msg=err?.code===1?tr('اسمح للموقع باستعمال موقعك من إعدادات المتصفح وفعّل خدمة الموقع في الجهاز، أو اختار مدينة يدويًا.','Allow location in your browser and device settings, or choose a city.','Autorisez la localisation dans le navigateur et sur l’appareil, ou choisissez une ville.'):tr('تعذّر الحصول على الموقع. افتح رابط HTTPS، فعّل الموقع أو اختار مدينتك.','Location unavailable. Use HTTPS, turn on location or choose a city.','Position indisponible. Utilisez HTTPS, activez la localisation ou choisissez une ville.');
+  modal(T('تعذّر تحديد موقعك'),`<p class="note">${msg}</p>`,btn('area',geoText.pick,'primary')+btn('gps',T('موقعي الحالي'),'secondary'));
+ };
+ if(!navigator.geolocation)return fail();
+ const read=precise=>{
+  try{navigator.geolocation.getCurrentPosition(({coords:c})=>{
+   if(ticket!==geoTicket)return;
+   const here=[c.latitude,c.longitude];if(!worldPoint(here))return fail();
+   applyArea(here,T("موقعي"),true);
+   notify(rangeLabel+' · '+fmtRadius(savedRange)+(c.accuracy?' · ± '+Math.ceil(c.accuracy)+' '+T('م'):''));
+  },e=>{if(ticket!==geoTicket)return; if(precise&&e.code!==1)read(false);else fail(e)},{enableHighAccuracy:precise,timeout:precise?11000:7500,maximumAge:precise?30000:180000})}catch{fail()}
+ };
+ read(true);
+}
+function googleDialog(){
+ const p=centerPoint();
+ const view=MAPS_EMBED_KEY?`<iframe title="Google Maps" class="embed-map" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen src="https://www.google.com/maps/embed/v1/view?key=${encodeURIComponent(MAPS_EMBED_KEY)}&amp;center=${encodeURIComponent(coordinates(p))}&amp;zoom=16"></iframe>`:'';
+ modal('Google Maps',`<div class="world-info"><strong>${tr('وسط الخريطة','Map centre','Centre de la carte')}</strong> <bdi dir="ltr">${coordinates(p)}</bdi></div>${view}
+ ${mapsOptions(p)}
+ <p class="note block">${tr('يفتح Google Maps بالنقطة المختارة. لإضافة ملعب، انسخ إحداثياته من Google Maps والصقها في «أضف ملعبًا هنا».','Opens Google Maps at the selected point. To add a pitch, copy its coordinates from Google Maps and paste them into “Add a pitch here”.','Ouvre Google Maps au point choisi. Copiez les coordonnées du terrain dans Google Maps et collez-les dans « Ajouter un terrain ici ».')}</p>`,btn('new-pitch',geoText.add,'primary')+btn('area',geoText.pick,'secondary'));
+}
+function localEmpty(){
+ return `<div class="empty geo-empty"><h3>${fmtRadius(filters.radius)} · ${tr('ما كاش نتائج هنا حاليًا','No results here yet','Aucun résultat ici')}</h3>
+ <p>${tr('أضف ملعبًا أو وسّع الدائرة من إعدادات المسافة.','Add a pitch or expand your search radius.','Ajoutez un terrain ou élargissez le rayon.')}</p><div>${btn('new-pitch',geoText.add,'primary')}${btn('range',settingName,'secondary')}</div></div>`;
+}
+function addPitch(){
+ const p=centerPoint();
+ modal(geoText.add,`<label>${geoText.label}<input id="pitch-label" maxlength="48" autocomplete="off"></label>
+ <label>${tr('إحداثيات الملعب أو رابط Google Maps الكامل','Pitch coordinates or full Google Maps link','Coordonnées ou lien Google Maps complet')}<input id="pitch-point" dir="ltr" value="${coordinates(p)}" maxlength="2048"></label>
+ <p class="note" id="pitch-help">${tr('النقطة هي وسط الخريطة. تأكّد أنها للملعب، ماشي عنوان دارك. تُحفظ في هذا المتصفح فقط وتظهر في الدعوة كي تنسخها. الأوقات حسب جهازك.','This is the map centre. Check it is the pitch, not your home. Saved only in this browser. Copied invitations include this location. Times use your device clock.','Point au centre de la carte. Vérifiez que c’est le terrain et pas votre domicile. Enregistré dans ce navigateur. Les invitations copiées incluent la position. Horaires de votre appareil.')}</p>
+ <div id="pitch-check">${mapsAnchor(mapLink(p),geoText.open)}</div>`,btn('pitch-save',T('حفظ التغييرات'),'primary')+btn('close',T("إلغاء"),'secondary'));
+ $('#pitch-point').oninput=e=>{const pendingPitch=parseCoords(e.target.value);$('#pitch-check').innerHTML=pendingPitch?mapsAnchor(mapLink(pendingPitch),geoText.open):''};
+ $('#pitch-label').focus();
+}
+function savePitch(){
+ const p=parseCoords($('#pitch-point').value),input=$('#pitch-label'),label=input.value.trim();
+ if(!label||label.length>48||!(/^[\p{L}\p{M}\p{N} ._’'()\-]+$/u).test(label)){input.focus();$('#pitch-help').textContent=tr('اكتب اسمًا بالحروف أو الأرقام.','Enter a name using letters or numbers.','Entrez un nom avec des lettres ou des chiffres.');return}
+ if(!p){$('#pitch-help').textContent=geoText.bad;return}
+ const duplicate=fields.find(f=>f.local&&distance(f.point,p)<5);
+ if(duplicate){zoomTo(duplicate.id);return show(duplicate.id)}
+ state.localPitches.push({name:label,point:p});persist();loadPitches();map.refreshFields();
+ const v=fields.at(-1);
+ applyArea(p,v.name);kind='field';render(true);zoomTo(v.id);show(v.id);
+}
+
+
+
+const RANGE_DEFAULT=2000, RANGE_MAX=50000;
+const rangeLabel=tr('نطاق البحث','Search radius','Rayon de recherche');
+const settingName=tr('إعدادات المسافة','Distance settings','Réglages de distance');
+const fmtRadius=m=>m<1000?m+' '+T('م'):m/1000+' '+T('كم');
+const rangeValid=n=>Number.isInteger(n)&&n>=500&&n<=RANGE_MAX&&n%500===0;
+let savedRange=rangeValid(state.searchRange)?state.searchRange:RANGE_DEFAULT;
+let areaMode=false,autoFit=false;
+function saveRange(r){
+ if(!rangeValid(r))return;
+ state.searchRange=savedRange=r;persist();
+}
+function rangeControl(){
+ const b=$('#range-dock');
+ b.hidden=section!=='explore';b.classList.toggle('positioned',areaMode);
+ const r=filters.radius||savedRange;
+ $('#radius-settings').innerHTML=icon('tune',17)+`<bdi>${fmtRadius(r)}</bdi>`;
+ $('#radius-settings').title=settingName;
+ $('#radius-settings').setAttribute('aria-label',settingName+' · '+fmtRadius(r));
+ const loc=$('#geo-main');
+ loc.innerHTML=icon(useGPS?'gps':areaMode?'pin':'gps',17)+`<span>${useGPS?T("موقعي"):areaMode&&areaName!==T('الوادي')?tr('المركز','Centre','Centre'):tr('تحديد موقعي','Locate me','Me localiser')}</span>`;
+ loc.title=useGPS||areaMode?tr('ارجع لوسط الدائرة','Recenter circle','Recentrer le cercle'):T('تحديد موقعي');
+}
+function rangeDialog(){
+ let r=filters.radius||savedRange;
+ const text=tr('المسافة من مركز الدائرة في كل اتجاه، بخط مستقيم. وسّعها إذا تقدر تتنقل بالسيارة.','Straight-line distance in each direction. Expand it if you can travel by car.','Distance à vol d’oiseau dans chaque direction. Élargissez le rayon si vous êtes véhiculé.');
+ modal(settingName,`<div class="range-head"><div><span>${rangeLabel}</span><strong id="range-value" aria-live="polite"></strong><small id="range-span"></small></div><div class="radar"><div></div></div></div>
+ <div class="range-wrap" dir="ltr"><input id="radius-slider" type="range" min="500" max="50000" step="500" value="${r}" aria-label="${rangeLabel}">
+ <div><bdi>${fmtRadius(500)}</bdi><bdi>${fmtRadius(50000)}</bdi></div></div>
+ <div class="world-chips">${[1000,2000,5000,10000,20000,50000].map(v=>btn('preset-range',fmtRadius(v),'chip',v)).join('')}</div>
+ <p class="note">${text}</p>
+ <p class="note block">${tr('نحفظ المسافة في هذا المتصفّح. تحديد موقعك يبقى باختيارك.','Your browser remembers this distance. Location is optional.','Ce navigateur mémorise la distance. La localisation reste facultative.')}</p>`,
+ btn('apply-range',tr('حفظ وتطبيق','Save and apply','Enregistrer'),'primary')+btn('range-default',tr('رجوع لـ 2 كم','Reset to 2 km','Réinitialiser à 2 km'),'secondary'));
+ const s=$('#radius-slider');
+ s.oninput=()=>{
+  r=Number(s.value);$('#range-value').textContent=fmtRadius(r);
+  $('#range-span').textContent=tr('القطر','Diameter','Diamètre')+' · '+fmtRadius(2*r);
+  s.setAttribute('aria-valuetext',fmtRadius(r));
+  $('.radar div').style.transform='scale('+(0.22+0.78*Math.sqrt(r/RANGE_MAX))+')';
+  $$('[data-do="preset-range"]').forEach(b=>{b.classList.toggle('on',+b.dataset.arg===r);b.setAttribute('aria-pressed',String(+b.dataset.arg===r))});
+ };
+ s.oninput();
+}
+function fitRing(){
+ if(!filters.radius||section!=='explore')return;
+ autoFit=true;userMove=false;clearTimeout(slideTimer);
+ const w=$('#map').clientWidth,h=$('#map').clientHeight;
+ const room=Math.max(45,Math.min(w/2-(mobile.matches?61:87),h/2-(mobile.matches?86:103)));
+ const mpp=2*Math.PI*6371000*Math.cos(reference[0]*Math.PI/180)/256;
+ const z=Math.log2(room*mpp/filters.radius)-0.012;
+ map.setPose(0,0,false,false);
+ map.setView(reference,z,{animate:false});$('#zone').hidden=true;$('#back-town').hidden=true;
+}
+function activateRadius(r){
+ saveRange(r);areaMode=true;closeModal();resetSearch();section='explore';
+ filters.radius=savedRange;changeSheet('middle');render(true);fitRing();if(!canStore)notify(T('في هذا المتصفح، التغييرات تبقى حتى إغلاق الصفحة'));
+}
+function geographicRing(p,meters){
+ const a=meters/6371000,phi=p[0]*Math.PI/180,lam=p[1]*Math.PI/180;
+ const sin=Math.sin,cos=Math.cos;
+ return Array.from({length:144},(_,i)=>{
+  const b=i*Math.PI/72;
+  const lat=Math.asin(sin(phi)*cos(a)+cos(phi)*sin(a)*cos(b));
+  const lng=lam+Math.atan2(sin(b)*sin(a)*cos(phi),cos(a)-sin(phi)*sin(lat));
+  return [lat*180/Math.PI,lng*180/Math.PI];
+ });
+}
+
+
+loadPitches();
+const defaults=()=>({date:defaultDay(),radius:areaMode?savedRange:0,n:0,pos:'',open:false});
 let filters=defaults(),sort='distance',sheet='middle';
 const tabs={game:['ball',T("مباريات")],field:['field',T("ملاعب")],player:['people',T("لاعبون")]};
 const navs={explore:['compass',T("استكشف")],mine:['date',T("مبارياتي")],fav:['heart',T("المفضلة")],account:['user',T("حسابي")]};
@@ -3542,7 +3821,7 @@ function updateHeader(){
 function dist(item){return distance(reference,details(item).point)}
 function readyProfile(){
   const p=state.profile;
-  const field=fields[p.area];
+  const field=fields[p.area]||fields[0];
   return {id:'self',kind:'player',name:T("أنت ·")+" "+esc(p.name),area:field.area,aliases:field.aliases,point:field.point,pic:0,position:positions[p.position]};
 }
 function direction(a,b){
@@ -3557,7 +3836,7 @@ function allItems(){
 function results(){
   return allItems().filter(i=>{
     if(section!=='explore')return true;
-    if(filters.radius&&dist(i)>filters.radius||searchTerm&&!matchesText(i,searchTerm)||bounds&&!bounds.contains(details(i).point))return false;
+    if(filters.radius&&dist(i)>filters.radius+0.00001||searchTerm&&!matchesText(i,searchTerm)||bounds&&!bounds.contains(details(i).point))return false;
     if(i.kind==='game'&&(filters.n&&i.n!==filters.n||filters.open&&starters(i)>=capacity(i)))return false;
     if(i.kind==='player'&&filters.pos&&i.position!==filters.pos)return false;
     return true;
@@ -3585,7 +3864,7 @@ function status(m){
   if(state.joined[m.id])return state.joined[m.id]==='play'?T("منضم"):T("في الاحتياط");
   return starters(m)>=capacity(m)?T("احتياط"):T("انضم");
 }
-const brief=i=>`<div class="meta">${icon('pin',16)}<span>${T("حي")} ${i.area}</span><em></em><span>${distText(dist(i))}</span></div>`;
+const brief=i=>`<div class="meta">${icon('pin',16)}<span>${i.local?'':T('حي')} ${i.area}</span><em></em><span>${distText(dist(i))}</span></div>`;
 function card(item){if(item.mapped)return stadiumCard(item);
   let i=details(item),info='',bottom='',type=i.kind;
   if(type==='game'){
@@ -3593,7 +3872,7 @@ function card(item){if(item.mapped)return stadiumCard(item);
     info=`<span class="unit">${icon('time')}${num(time(i.t))}</span><span class="unit">${icon('shirt')} ${sizeText(i.n)}</span>`;
     bottom=`<div class="roster">${stack(i)}<span><b>${num(starters(i)+'/'+capacity(i))}</b> ${section==='explore'?T("لاعب"):(' · '+dayName(i.date))}</span></div><div class="actions">${started(i)?'':reminderBell(i)}${btn('show',game,'join'+(game===T("انضم")?'':' alt'),i.id)}</div>`;
   }else if(type==='field'){
-    info=`<span class="unit">${icon('field')}${T("عشب اصطناعي")}</span>`;
+    info=`<span class="unit">${icon('field')}${i.local?geoText.local:T("عشب اصطناعي")}</span>`;
     const avail=freeSlots(Number(i.id.slice(1)),filters.date);
     bottom=`<span class="subtext">${avail.length?T("أول توقيت متاح")+" "+num(time(avail[0])):T("ما بقاتش أوقات متاحة")}</span>${btn('show',T("المواعيد"),'join',i.id)}`;
   }else{
@@ -3605,6 +3884,7 @@ function card(item){if(item.mapped)return stadiumCard(item);
   <div class="card-bottom">${bottom}</div></article>`;
 }
 function emptyList(){
+  if(section==='explore'&&areaMode&&filters.radius&&!searchTerm)return localEmpty();
   const mine=section==='mine',saved=section==='fav';
   const header=mine?T("ما عندك حتى مباراة بعد"):saved?T("ما حفظت حتى عنصر هنا"):T("ما لقيناش نتائج");
   const note=mine?T("نظّم مباراة أو انضم لمباراة من الخريطة."):saved?T("اضغط على القلب باش تلقى مفضلاتك هنا."):bounds?T("حرّك الخريطة أو وسّع منطقة البحث."):T("جرّب اسمًا آخر أو بدّل خيارات البحث.");
@@ -3625,7 +3905,7 @@ function render(reset=false){
   const isMine=section==='mine',explore=section==='explore';
   const oldTop=list.scrollTop,oldLeft=list.scrollLeft;
   shown=results();if(!shown.some(i=>i.id===selected)||reset)selected=shown[0]?.id||'';
-  updateHeader();
+  updateHeader();rangeControl();
   $('#tabs').hidden=isMine;
   $('#tabs').innerHTML=Object.entries(tabs).map(([key,[i,t]])=>btn('tab',icon(i)+t,kind===key?'current':'',key,`aria-pressed="${kind===key}"`)).join('');
   $('#heading').textContent=isMine?T("مبارياتي"):section==='fav'?T("المفضلة"):searchTerm||bounds?T("نتائج البحث"):kind==='player'?T("لاعبون قريبون"):kind==='game'?T("مباريات قريبة"):T("ملاعب قريبة");
@@ -3722,32 +4002,34 @@ function choose(id,scroll=false,pan=false){
   }
   if(pan&&markers[id]){
     const point=markers[id].getLatLng();
-    if(mobile.matches||!map.getBounds().pad(-.13).contains(point))map.panTo(point,{animate:true,duration:.3});
+    if(mobile.matches||!map.getBounds().pad(-.13).contains(point)){autoFit=false;map.panTo(point,{animate:true,duration:.3})}
   }
 }
 function fit(items=shown){
-  if(!items.length)return;
+  if(!items.length)return;autoFit=false;
   if(items.length===1){map.setView(details(items[0]).point,Math.max(map.getZoom(),15.9));return}
   const bounds=L.latLngBounds(items.map(i=>details(i).point));
   map.fitBounds(bounds,{paddingTopLeft:[50,mobile.matches?114:144],paddingBottomRight:[54,55],maxZoom:16.3,animate:false});
 }
 function resetMap(){
-  map.setView(startPoint(),baseZoom(),{animate:false});$('#zone').hidden=true;$('#back-town').hidden=true;
+  if(areaMode&&filters.radius)return fitRing();
+  autoFit=false;
+  map.setView(areaMode?reference:startPoint(),baseZoom(),{animate:false});$('#zone').hidden=true;$('#back-town').hidden=true;
 }
-map.on('dragstart',()=>{userMove=true;hideSuggestions()});
+map.on('dragstart',()=>{autoFit=false;userMove=true;hideSuggestions()});
 
 map.on('moveend',()=>{
   pins();
   if(userMove){if(!dialog.open)$('#zone').hidden=false;userMove=false}
-  $('#back-town').hidden=distance(ORIGIN,[map.getCenter().lat,map.getCenter().lng])<1750;
+  $('#back-town').hidden=areaMode||distance(ORIGIN,[map.getCenter().lat,map.getCenter().lng])<1750;
 });
 map.on('click',()=>{hideSuggestions();qInput.blur()});
 let resizeFrame;
-new ResizeObserver(()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{map.invalidateSize({animate:false});pins()})}).observe($('#map'));
+new ResizeObserver(()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{map.invalidateSize({animate:false});if(autoFit)fitRing();pins()})}).observe($('#map'));
 function changeSheet(next){
   sheet=next;panel.classList.toggle('expanded',sheet==='full');panel.classList.toggle('minimized',sheet==='small');
   panel.style.transform='';panel.style.transition='';
-  requestAnimationFrame(()=>{map.invalidateSize({animate:false});if(compact())choose(selected,true)});
+  requestAnimationFrame(()=>{map.invalidateSize({animate:false});if(autoFit)fitRing();else if(compact())choose(selected,true)});
 }
 let touchY=null,slideTimer;
 const grip=$('.grab');
@@ -3764,7 +4046,7 @@ list.addEventListener('scroll',()=>{
   clearTimeout(slideTimer);slideTimer=setTimeout(()=>{
     const first=$('.card');if(!first)return;
     const c=shown[Math.round(Math.abs(list.scrollLeft)/(first.offsetWidth+12))];
-    if(c&&c.id!==selected)choose(c.id,false,true);
+    if(c&&c.id!==selected)choose(c.id,false,!autoFit);
   },110);
 });
 list.addEventListener('keydown',e=>{
@@ -3787,6 +4069,7 @@ function suggest(){
   const container=$('#suggest');
   const areas=districts.map((d,i)=>i).filter(i=>norm(T("حي")+" "+districts[i][0]+' '+(fields[i]?.aliases||'')).includes(norm(q)));
   const items=[...fields,...stadiums,...players].filter(i=>matchesText(i,q));
+  if(areaMode){const nearby=items.filter(i=>dist(i)<=savedRange+0.00001);container.innerHTML=nearby.slice(0,6).map(suggestion).join('')||btn('range',icon('tune')+settingName+' · '+fmtRadius(savedRange),'suggestion');container.hidden=false;return}
   const rows=(q?areas.slice(0,2).map(areaRow).join(''):'')+items.slice(0,6).map(suggestion).join('');
   container.innerHTML=(!q?`<div class="tip">${T("ملاعب في الوادي")}</div>`:'')+(rows||`<div class="tip">${T("ما لقيناش هذا الاسم. جرّب اسم حي أو لاعب آخر.")}</div>`);
   container.hidden=false;
@@ -3797,9 +4080,9 @@ function search(q){if(q&&stadiums.some(s=>matchesText(s,q))&&!fields.some(s=>mat
   if(q&&!norm(q).includes(':')&&players.some(i=>matchesText(i,q))&&!fields.some(i=>matchesText(i,q)))kind='player';
   if(q&&kind==='player'&&!players.some(i=>matchesText(i,q)))kind='game';
   const d=districts.findIndex(d=>[norm(d[0]),norm(T("حي")+" "+d[0])].includes(norm(q)));
-  if(d>=0&&!fields.some(i=>matchesText(i,q)))return district(d);
+  if(!areaMode&&d>=0&&!fields.some(i=>matchesText(i,q)))return district(d);
   if(mobile.matches)changeSheet('middle');
-  render(true);if(q){fit();$('#zone').hidden=true}else resetMap();
+  render(true);if(q){if(!areaMode)fit();$('#zone').hidden=true}else resetMap();
 }
 qInput.addEventListener('focus',()=>{if(mobile.matches&&sheet==='full')changeSheet('middle');suggest()});qInput.addEventListener('input',suggest);
 qInput.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();hideSuggestions();qInput.blur()}if(e.key==='ArrowDown'){$('#suggest button')?.focus();e.preventDefault()}});
@@ -3811,39 +4094,18 @@ function resetSearch(){
 function go(s,k='game'){
   section=s;kind=k;filters=defaults();sort='distance';resetSearch();closeModal();
   if(mobile.matches)changeSheet(s==='explore'?'middle':'full');
-  render(true);if(s==='explore'){if(areaName===T("الوادي"))resetMap();else{map.setView(reference,Math.max(baseZoom(),14.8),{animate:false});$('#zone').hidden=true}}else fit();
+  render(true);if(s!=='explore')autoFit=false;if(s==='explore'){if(areaMode||areaName===T("الوادي"))resetMap();else{map.setView(reference,Math.max(baseZoom(),14.8),{animate:false});$('#zone').hidden=true}}else fit();
 }
 function home(){
+  geoTicket++;$('.map-buttons .tool').classList.remove('locating');areaMode=autoFit=false;
+  map.setPose(state.lastPitch||43,state.lastBearing??-16,false,false);
   areaName=T("الوادي");reference=ORIGIN.slice();useGPS=false;go('explore');
 }
-function district(i){
+function district(i){geoTicket++;autoFit=false;areaMode=false;
   closeModal();resetSearch();section='explore';reference=districts[i].slice(1);areaName=districts[i][0];useGPS=false;
   filters.radius=1000;
   changeSheet('middle');render(true);
   map.setView(reference,Math.max(14.55,baseZoom()+.45),{animate:false});$('#zone').hidden=true;
-}
-function locationDialog(){
-  modal(T("منطقة البحث"),`<div class="choices">
-    ${btn('back-town',icon('pin')+`<span>${T("الوادي")}<small>${T("عرض كامل منطقة التجربة")}</small></span>`,'choice')}
-    ${btn('gps',icon('gps')+`<span>${T("موقعي الحالي")}<small>${T("استعمل موقعي لحساب المسافات")}</small></span>`,'choice')}
-  </div><h3 class="subtitle">${T("الأحياء")}</h3>${districts.map((d,i)=>areaRow(i)).join('')}`);
-}
-function locate(){
-  closeModal();if(!navigator.geolocation)return gpsError();
-  const tool=$('.map-buttons .tool');tool.classList.add('locating');
-  navigator.geolocation.getCurrentPosition(p=>{
-    tool.classList.remove('locating');
-    const here=[p.coords.latitude,p.coords.longitude];
-    if(distance(here,ORIGIN)>3600){
-      return modal(T("خارج منطقة التجربة"),`<p class="note">${T("الملاعب التجريبية موجودة في مدينة الوادي. تقدر تختار حي وتحسب المسافات انطلاقًا منه.")}</p>`,btn('area',T("اختيار حي"),'primary')+btn('home',T("عرض الوادي"),'secondary'));
-    }
-    useGPS=true;reference=here;areaName=T("موقعي");bounds=null;changeSheet('middle');render(true);
-    map.setView(here,Math.max(map.getZoom(),15.4));$('#zone').hidden=true;notify(T("حُسبت المسافات من موقعك الحالي"));
-  },gpsError,{enableHighAccuracy:true,timeout:9000,maximumAge:55000})
-}
-function gpsError(){
-  $('.map-buttons .tool').classList.remove('locating');
-  modal(T("تعذّر تحديد موقعك"),`<p class="note">${T("تقدر تسمح بالوصول للموقع من المتصفّح أو تختار حي في الوادي باش نحسبوا المسافة منه.")}</p>`,btn('area',T("اختيار حي"),'primary')+btn('close',T("إغلاق"),'secondary'));
 }
 function modal(title,body,footer='',wide=false){
   $('#pose').hidden=true;hideSuggestions();$('#toast').hidden=true;
@@ -3863,18 +4125,18 @@ const names={date:T("التاريخ"),radius:T("المسافة"),n:T("التشك
 function optionsFor(key){
   switch(key){
     case 'date':return days().map(d=>[d,dayName(d)]);
-    case 'radius':return [[0,T("كل المسافات")],[500,T("500 م")],[1000,T("1 كم")],[2000,T("2 كم")],[5000,T("5 كم")]];
+    case 'radius':return [...new Set([500,1000,2000,5000,10000,20000,50000,savedRange,pendingFilters.radius])].filter(rangeValid).sort((a,b)=>a-b).map(v=>[v,fmtRadius(v)]);
     case 'n':return [[0,T("الكل")],...[5,6,7].map(n=>[n,sizeText(n)])];
     case 'pos':return [['',T("كل المراكز")],...positions.map(p=>[p,p])];
     case 'open':return [[0,T("الكل")],[1,T("أماكن شاغرة فقط")]];
   }
 }
 let pendingFilters={},singleFilter='';
-function filterMenu(single='',keep=false){
+function filterMenu(single='',keep=false){if(single==='radius')return rangeDialog();
   if(!keep)pendingFilters={...filters};singleFilter=single;
   const keys=single?[single]:kind==='game'?['date','radius','n','open']:kind==='field'?['date','radius']:['radius','pos'];
   const sections=keys.map(key=>{
-    return `<div class="filter-box">${!single?`<h3>${names[key]}</h3>`:''}${key==='radius'?`<p class="note">${T("المسافات محسوبة من")} ${useGPS?T("موقعك الحالي"):areaName===T("الوادي")?T("نقطة تجريبية وسط الوادي"):T("حي")+" "+areaName}.</p>`:''}
+    return `<div class="filter-box">${!single?`<h3>${names[key]}</h3>`:''}${key==='radius'?`<p class="note">${T("المسافات محسوبة من")} ${useGPS?T("موقعك الحالي"):areaName===T("الوادي")?T("نقطة تجريبية وسط الوادي"):esc(areaName)}.</p>`:''}
       <div class="chips">${optionsFor(key).map(([v,t])=>btn('setfilter',t,'chip'+(String(key==='open'?Number(pendingFilters[key]):pendingFilters[key])===String(v)?' on':''),key+'|'+v)).join('')}</div></div>`;
   }).join('');
   modal(single?names[single]:T("تصفية النتائج"),sections,single?'':btn('applyfilters',T("عرض النتائج"),'primary')+btn('resetfilters',T("إعادة الضبط"),'secondary'));
@@ -3882,13 +4144,13 @@ function filterMenu(single='',keep=false){
 function applyFilters(){
   closeModal();section='explore';filters={...pendingFilters};changeSheet('middle');render(true);
   if(filters.radius){
-    map.setView(reference,Math.max(13.7,Math.min(16.25,baseZoom()+Math.log2(1200/filters.radius))),{animate:false});
+    if(filters.radius!==savedRange)saveRange(filters.radius);areaMode=true;bounds=null;render(true);fitRing();
   }else if(searchTerm)fit();else if(!bounds)resetMap();
   $('#zone').hidden=true;
 }
 function layers(){
-  modal(T("مظهر التطبيق"),btn('map-key',icon('info')+mapCopy.mapGuide,'choice')+choice('theme',T("فاتح"),'light',state.theme!=='dark','sun')+choice('theme',T("داكن"),'dark',state.theme==='dark','moon')+
-    `<p class="note block">${map.real()?T("طبقة الشوارع من OpenFreeMap وOpenStreetMap."):T("الخريطة المعروضة توضيحية لمدينة الوادي. تحتاج خريطة الشوارع إلى اتصال بخدمة الخرائط.")} ${T("ارتفاعات المباني تقريبية. المباريات واللاعبون والملاعب تجريبية.")}</p>`,
+  modal(T("مظهر التطبيق"),btn('range',icon('tune')+settingName+' · '+fmtRadius(savedRange),'choice')+btn('google',icon('map')+'Google Maps','choice')+btn('map-key',icon('info')+mapCopy.mapGuide,'choice')+choice('theme',T("فاتح"),'light',state.theme!=='dark','sun')+choice('theme',T("داكن"),'dark',state.theme==='dark','moon')+
+    `<p class="note block">${map.real()?T("طبقة الشوارع من OpenFreeMap وOpenStreetMap."):geoText.noStreet} ${T("ارتفاعات المباني تقريبية. المباريات واللاعبون والملاعب تجريبية.")}</p>`,
     map.real()?'':btn('reloadmap',T("إعادة تحميل الشوارع"),'primary'));
 }
 function alerts(){
@@ -3899,10 +4161,10 @@ function alerts(){
 const option=(v,t,test,disabled=false)=>`<option value="${esc(v)}" ${test?'selected':''} ${disabled?'disabled':''}>${esc(t)}</option>`;
 function profile(){
   const p=state.profile;
-  modal(T("حسابي"),`<div class="profile-wrap">${face(0)}<div><b>${esc(p.name)}</b><p class="note">${positions[p.position]} ${T("· الوادي")}</p></div></div>
-    <label>${T("الاسم")}<input id="name" type="text" value="${esc(p.name)}" maxlength="30" autocomplete="given-name"></label>
+  modal(T("حسابي"),`<div class="profile-wrap">${face(0)}<div><b>${esc(p.name)}</b><p class="note">${positions[p.position]} ${"· "+(fields[p.area]?.name||T("الوادي"))}</p></div></div>
+    ${btn('range',icon('tune')+settingName+' · '+fmtRadius(savedRange),'choice')}<label>${T("الاسم")}<input id="name" type="text" value="${esc(p.name)}" maxlength="30" autocomplete="given-name"></label>
     <label>${T("مركز اللعب")}<select id="position">${positions.map((s,i)=>option(i,s,p.position===i)).join('')}</select></label>
-    <label>${T("حي اللعب المفضل")}<select id="homearea">${fields.map((s,i)=>option(i,s.area,p.area===i)).join('')}</select></label>
+    <label>${T("حي اللعب المفضل")}<select id="homearea">${fields.map((s,i)=>option(i,s.local?s.name:s.area,p.area===i)).join('')}</select></label>
     <label class="checkline"><input id="ready" type="checkbox" ${p.ready?'checked':''}>${T("أنا جاهز للعب")}</label>
     <p class="note block">${T("هذه نسخة تجريبية. كي تختار «جاهز للعب»، يظهر حسابك ضمن اللاعبين عند ملعب الحي المفضل. بياناتك تبقى في هذا المتصفح فقط.")}</p>`,btn('saveprofile',T("حفظ التغييرات"),'primary'));
 }
@@ -3949,7 +4211,7 @@ function fieldInfo(f,date=filters.date){
   ${routeLine(i)}
     <label>${T("تاريخ اللعب")}<select id="fielddate" data-field="${f}">${days().map(d=>option(d,dayName(d,true),date===d)).join('')}</select></label>
   ${busy.length?`<h3 class="subtitle">${T("المباريات المبرمجة")}</h3>`+busy.map(m=>btn('show',icon('time',18)+`<span>${num(time(m.t)+' – '+time(m.t+m.len))}<small>${sizeText(m.n)} · ${starters(m)} ${T("من")} ${capacity(m)} ${T("لاعبين")}</small></span>`+icon(lang==='ar'?'left':'right',18),'choice busy',m.id)).join(''):''}
-  <h3 class="subtitle">${T("الأوقات المتاحة لساعة")}</h3><div class="chips">${choices||`<p class="note">${T("اختار يوم آخر، ما بقاش وقت متاح اليوم.")}</p>`}</div><p class="note block">${T("المواعيد تجريبية بتوقيت الجزائر.")}</p>`,btn('create',T("نظّم مباراة هنا"),'primary',f+'|'+date));
+  <h3 class="subtitle">${T("الأوقات المتاحة لساعة")}</h3><div class="chips">${choices||`<p class="note">${T("اختار يوم آخر، ما بقاش وقت متاح اليوم.")}</p>`}</div><p class="note block">${tr('مواعيد تجريبية بتوقيت جهازك.','Demo times use your device clock.','Horaires de démonstration selon votre appareil.')}</p>`,btn('create',T("نظّم مباراة هنا"),'primary',f+'|'+date));
 }
 function playerInfo(i){
   const own=state.hosted.filter(m=>!started(m)&&starters(m)<capacity(m)&&!m.invited.includes(i.id));
@@ -3983,13 +4245,13 @@ function removeMatch(id,own){
 }
 async function share(id){
   const m=findItem(id);
-  const msg=[tr('مباراة كرة قدم','Football match','Match de football')+' ⚽',fields[m.f].name+' · El Oued',dayName(m.date,true)+' · '+time(m.t)+' – '+time(m.t+m.len),sizeText(m.n)+' · '+(capacity(m)-starters(m))+' '+T('أماكن شاغرة'),tr('دعوة تجريبية عبر ماتشي','Matchi demo invitation','Invitation de démonstration Matchi')].join('\n');
+  const msg=[tr('مباراة كرة قدم','Football match','Match de football')+' ⚽',fields[m.f].name+(fields[m.f].local?' · '+mapLink(fields[m.f].point):' · El Oued'),dayName(m.date,true)+' · '+time(m.t)+' – '+time(m.t+m.len),sizeText(m.n)+' · '+(capacity(m)-starters(m))+' '+T('أماكن شاغرة'),tr('دعوة تجريبية عبر ماتشي','Matchi demo invitation','Invitation de démonstration Matchi')].join('\n');
   try{await navigator.clipboard.writeText(msg);const b=$('[data-do=share]');if(b)b.innerHTML=icon('check',18)+T("تم النسخ")}
   catch{modal(T("نص الدعوة"),`<textarea readonly rows="6">${esc(msg)}</textarea><p class="note">${T("حدّد النص وانسخه لمشاركته.")}</p>`,btn('close',T("تم"),'primary'));$('textarea').select()}
 }
 function pickPlayer(id){
   const m=findItem(id);
-  const rows=players.filter(p=>!m.invited.includes(p.id)).sort((a,b)=>distance(a.point,getField(m).point)-distance(b.point,getField(m).point)).map(p=>btn('invite',face(p.pic)+`<span>${p.name}<small>${p.position} · ${distText(distance(p.point,getField(m).point))}</small></span>`+icon('plus'),'choice',id+'|'+p.id)).join('');
+  const rows=players.filter(p=>!m.invited.includes(p.id)&&(!getField(m).local||distance(p.point,getField(m).point)<=savedRange+0.00001)).sort((a,b)=>distance(a.point,getField(m).point)-distance(b.point,getField(m).point)).map(p=>btn('invite',face(p.pic)+`<span>${p.name}<small>${p.position} · ${distText(distance(p.point,getField(m).point))}</small></span>`+icon('plus'),'choice',id+'|'+p.id)).join('');
   modal(T("إضافة لاعب"),`<p class="note block">${T("الترتيب حسب القرب من")} ${getField(m).name}${T(". إضافة اللاعب محاكاة داخل المجموعة فقط.")}</p>${rows}`,btn('show',T("العودة للمباراة"),'secondary',id));
 }
 function invite(id,pid){
@@ -4000,13 +4262,18 @@ let draft;
 function create(args='',player=''){
   let [f,date,t]=args.split('|');
   let fieldId=f!==''?+f:kind==='field'&&selected?.startsWith('f')?+selected.slice(1):state.profile.area;
+  if(areaMode&&!args){
+   const local=fields.map((v,j)=>({j,d:dist(v)})).filter(v=>v.d<=savedRange+0.00001).sort((a,b)=>a.d-b.d);
+   if(!local.length)return addPitch();
+   if(!local.some(v=>v.j===fieldId))fieldId=local[0].j;
+  }
   let day=date||filters.date;
   if(!days().includes(day))day=defaultDay();
   draft={f:fieldId,date:day,t:t?+t:null,n:5,count:1,len:60,player};
   createView();
 }
 function createView(){
-  const controls=`<label>${T("الملعب")}<select id="f">${fields.map((f,j)=>option(j,f.name,draft.f===j)).join('')}</select></label>
+  const controls=`<label>${T("الملعب")}<select id="f">${fields.map((f,j)=>areaMode&&dist(f)>savedRange+0.00001&&draft.f!==j?'':option(j,f.name,draft.f===j)).join('')}</select></label>
     <label>${T("تاريخ المباراة")}<select id="date">${days().map(d=>option(d,dayName(d,true),draft.date===d)).join('')}</select></label>
     <div class="dual"><label>${T("المدة")}<select id="len">${[60,90].map(len=>option(len,len+" "+T("دقيقة"),len===draft.len)).join('')}</select></label>
     <label>${T("وقت البداية")}<select id="t"></select></label></div>
@@ -4051,8 +4318,8 @@ function toggleFav(id){
   $$(`[data-do="fav"][data-arg="${id}"]`).forEach(b=>b.outerHTML=favoriteBtn(id));
   if(section==='fav')render();if(!dialog.open)notify(liked?T("تمت الإزالة من المفضلة"):T("تم الحفظ في المفضلة"));
 }
-function zoomTo(id){
-  const a=details(findItem(id));closeModal();qInput.blur();hideSuggestions();resetSearch();section='explore';kind=a.kind;sort='distance';filters=defaults();
+function zoomTo(id){autoFit=false;
+  const a=details(findItem(id));if(areaMode&&distance(reference,a.point)>savedRange){reference=a.point.slice();areaName=a.name;useGPS=false}closeModal();qInput.blur();hideSuggestions();resetSearch();section='explore';kind=a.kind;sort='distance';filters=defaults();
   if(kind==='game')filters.date=a.date;
   changeSheet('middle');render(true);choose(id,true);map.setView(a.point,a.kind==='player'?17.4:mobile.matches?(innerHeight<746?18.27:18.55):19.05,{animate:false});$('#zone').hidden=true;
 }
@@ -4077,8 +4344,8 @@ document.addEventListener('click',e=>{
     case 'toggle-theme':setAppearance(state.theme==='dark'?'light':'dark');break;
     case 'language':languageMenu();break;
     case 'language-set':setLanguage(arg);break;
-    case 'dimension':toggleDimension();break;
-    case 'orient':poseMenu();break;
+    case 'dimension':autoFit=false;toggleDimension();break;
+    case 'orient':autoFit=false;poseMenu();break;
     case 'north':map.setPose(state.pitch,0);break;
     case 'rotate-left':map.setPose(state.pitch,state.bearing-30);break;
     case 'rotate-right':map.setPose(state.pitch,state.bearing+30);break;
@@ -4091,11 +4358,19 @@ document.addEventListener('click',e=>{
     case 'alarm-done':closeRing();break;
     case 'alarm-open':closeRing();show(arg);break;
     case 'reloadmap':closeModal();notify(T("جارٍ تحميل الشوارع…"));map.connect().then(()=>notify(map.real()?T("تم تحميل خريطة الشوارع"):T("تعذّر الاتصال، الخريطة التوضيحية متاحة")));break;
-    case 'area':locationDialog();break;
+    case 'area':geoTicket++;$('.map-buttons .tool').classList.remove('locating');locationDialog();break;
+    case 'geo-main':if(areaMode&&filters.radius&&areaName!==T('الوادي')){resetSearch();render(true);fitRing()}else locate();break;
+    case 'range':rangeDialog();break;
+    case 'range-default':case 'preset-range':{const s=$('#radius-slider');s.value=arg||2000;s.oninput();break}
+    case 'apply-range':activateRadius(+$('#radius-slider').value);break;
+    case 'world-city':cityPick(+arg);break;
+    case 'google':googleDialog();break;
+    case 'new-pitch':addPitch();break;
+    case 'pitch-save':savePitch();break;
     case 'district':district(+arg);break;
     case 'gps':locate();break;
-    case 'zin':userMove=true;map.zoomIn(.75);break;
-    case 'zout':userMove=true;map.zoomOut(.75);break;
+    case 'zin':autoFit=false;userMove=true;map.zoomIn(.75);break;
+    case 'zout':autoFit=false;userMove=true;map.zoomOut(.75);break;
     case 'filters':filterMenu();break;
     case 'filter':filterMenu(arg);break;
     case 'setfilter':{
@@ -4129,7 +4404,7 @@ document.addEventListener('click',e=>{
     case 'close':closeModal();break;
   }
 });
-window.addEventListener('storage',e=>{if(e.key===storageKey){state=readState();map.theme(state.theme==='dark');map.setPose(state.pitch,state.bearing,false,false);render();armNext();if(dialog.open&&$('#summary'))updateDraft()}});
+window.addEventListener('storage',e=>{if(e.key===storageKey){state=readState();loadPitches();map.refreshFields();if(rangeValid(state.searchRange))savedRange=state.searchRange;map.theme(state.theme==='dark');map.setPose(state.pitch,state.bearing,false,false);render();armNext();if(dialog.open&&$('#summary'))updateDraft()}});
 mobile.addEventListener('change',()=>{changeSheet('middle');requestAnimationFrame(resetMap)});
 let lastDay=dayKey();
 setInterval(()=>{
